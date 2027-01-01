@@ -1,5 +1,6 @@
 export const NUMBER_CARDS = Array.from({ length: 13 }, (_, index) => index);
 export const ADD_CARDS = [2, 4, 6, 8, 10] as const;
+export const MAX_QUICK_POINTS = 250;
 export type AddCard = (typeof ADD_CARDS)[number];
 export type Mode = 'quick' | 'cards';
 export type Score = { points: number; flip: boolean; bust: boolean };
@@ -25,10 +26,22 @@ export function calculateCards(numbers: number[], adds: AddCard[], double: boole
 
 export function calculateQuick(value: string, flip: boolean, bust: boolean): Score | null {
   if (bust) return { points: 0, flip: false, bust: true };
-  if (!/^\d+$/.test(value.trim())) return null;
-  const points = Number(value) + (flip ? 15 : 0);
-  if (!Number.isSafeInteger(points)) return null;
+  const base = parsePoints(value);
+  if (base === null) return null;
+  const points = base + (flip ? 15 : 0);
+  if (points > MAX_QUICK_POINTS) return null;
   return { points, flip, bust: false };
+}
+
+export function parsePoints(value: string): number | null {
+  const points = Number(value);
+  return /^\d+$/.test(value.trim()) && Number.isSafeInteger(points) ? points : null;
+}
+
+export function editFlipBonus(value: string, enable: boolean): string {
+  const points = parsePoints(value);
+  if (points === null) return value;
+  return String(Math.max(0, points + (enable ? 15 : -15)));
 }
 
 export function scoreDraft(draft: Draft, mode: Mode): Score | null {
@@ -55,10 +68,11 @@ export function standings(players: Player[], rounds: Round[]) {
   return totals.map(player => ({ ...player, rank: totals.findIndex(other => other.total === player.total) + 1 }));
 }
 
-export function winners(players: Player[], rounds: Round[], target: number) {
-  const ranked = standings(players, rounds);
-  if (!rounds.length || !ranked.length || ranked[0].total < target) return [];
-  return ranked.filter(player => player.rank === 1);
+export function gameOutcome(ranked: ReturnType<typeof standings>, target: number) {
+  const leader = ranked[0];
+  if (!leader || leader.total < target) return { status: 'playing' } as const;
+  if (ranked[1]?.total === leader.total) return { status: 'tie-break' } as const;
+  return { status: 'won', winner: leader } as const;
 }
 
 export function nextDealer(players: Player[], dealer: string | null): string | null {

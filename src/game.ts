@@ -10,20 +10,25 @@ export type Game = {
   mode: Mode;
   sort: 'score' | 'seating';
   theme: 'light' | 'dark';
+  keepAwake: boolean;
 };
 
 const storageKey = 'flip-seven-scorekeeper-v1';
 export const initialGame: Game = {
   players: [], rounds: [], target: 200, dealer: null, drafts: {},
-  mode: 'quick', sort: 'score', theme: 'light',
+  mode: 'quick', sort: 'score', theme: 'light', keepAwake: false,
 };
 
 export function loadGame(): Game {
+  const defaults: Game = {
+    ...initialGame,
+    theme: globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  };
   try {
     const saved = localStorage.getItem(storageKey);
-    return saved ? { ...initialGame, ...JSON.parse(saved) } : initialGame;
+    return saved ? { ...defaults, ...JSON.parse(saved) } : defaults;
   } catch {
-    return initialGame;
+    return defaults;
   }
 }
 
@@ -52,7 +57,7 @@ export function finishRound(game: Game): { game: Game } | { missing: string[] } 
     const draft = game.drafts[player.id] ?? emptyDraft;
     const score = scoreDraft(draft, draft.mode ?? game.mode);
     if (score) scores[player.id] = score;
-    else missing.push(player.name);
+    else missing.push(player.id);
   }
   if (missing.length || !Object.keys(scores).length) return { missing };
   return {
@@ -60,9 +65,24 @@ export function finishRound(game: Game): { game: Game } | { missing: string[] } 
       ...game,
       rounds: [...game.rounds, { dealer: game.dealer, scores }],
       dealer: nextDealer(game.players, game.dealer),
-      drafts: Object.fromEntries(Object.entries(game.drafts).flatMap(([id, draft]) => (
-        draft.mode ? [[id, { ...emptyDraft, mode: draft.mode }]] : []
-      ))),
+      drafts: resetDraftScores(game.drafts),
     },
   };
+}
+
+export function undoRound(game: Game): Game {
+  const last = game.rounds.at(-1);
+  if (!last) return game;
+  return {
+    ...game,
+    rounds: game.rounds.slice(0, -1),
+    dealer: game.players.some(player => !player.removed && player.id === last.dealer) ? last.dealer : nextDealer(game.players, last.dealer),
+    drafts: resetDraftScores(game.drafts),
+  };
+}
+
+function resetDraftScores(drafts: Game['drafts']): Game['drafts'] {
+  return Object.fromEntries(Object.entries(drafts).flatMap(([id, draft]) => (
+    draft.mode ? [[id, { ...emptyDraft, mode: draft.mode }]] : []
+  )));
 }

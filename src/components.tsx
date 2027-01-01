@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { CircleX, Crown, Layers3, X, Zap } from 'lucide-react';
-import { ADD_CARDS, NUMBER_CARDS, calculateCards, scoreDraft } from './scoring';
+import { ADD_CARDS, MAX_QUICK_POINTS, NUMBER_CARDS, calculateCards, scoreDraft } from './scoring';
 import type { Draft, Mode, Player } from './scoring';
 
 export function Avatar({ player }: { player: Player }) {
@@ -10,9 +10,23 @@ export function Avatar({ player }: { player: Player }) {
   </span>;
 }
 
-export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+export function Modal({ title, children, close, focus }: { title: string; children: ReactNode; close: () => void; focus?: RefObject<HTMLInputElement | null> }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const scrollY = window.scrollY;
+    document.body.style.setProperty('--locked-scroll', '-' + scrollY + 'px');
+    document.body.classList.add('modal-open');
+    element.showModal();
+    focus?.current?.focus();
+    return () => {
+      if (element.open) element.close();
+      document.body.classList.remove('modal-open');
+      document.body.style.removeProperty('--locked-scroll');
+      window.scrollTo(0, scrollY);
+    };
+  }, [focus]);
   return <dialog ref={dialog} aria-label={title} onCancel={event => { event.preventDefault(); close(); }} onClick={event => {
     if (event.target === event.currentTarget) {
       const bounds = event.currentTarget.getBoundingClientRect();
@@ -35,31 +49,39 @@ function toggle<T>(values: T[], value: T): T[] {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];
 }
 
-export function RoundEntry({ player, dealer, draft, mode, change, manage, setDealer }: {
+export function RoundEntry({ player, dealer, draft, mode, total, target, missing, change, manage, setDealer }: {
   player: Player;
   dealer: boolean;
   draft: Draft;
   mode: Mode;
+  total: number;
+  target: number;
+  missing: boolean;
   change: (fields: Partial<Draft>) => void;
   manage: () => void;
   setDealer: () => void;
 }) {
   const score = scoreDraft(draft, mode);
   const formula = calculateCards(draft.numbers, draft.adds, draft.double, draft.bust);
-  return <article className="entry panel">
+  const invalidQuick = mode === 'quick' && !draft.bust && !!draft.quick.trim() && !score;
+  const errorId = 'points-error-' + player.id;
+  return <article className={'entry panel' + (missing ? ' missing' : '')} id={'entry-' + player.id}>
     <div className="entry-heading">
-      <Avatar player={player} />
-      <button className="player-name" onClick={manage} aria-label={'Manage ' + player.name}>{player.name}</button>
+      <button className="player-name" onClick={manage} aria-label={'Manage ' + player.name}><Avatar player={player} /><span>{player.name}</span></button>
       <button className={'dealer-tag' + (dealer ? ' current' : '')} type="button" onClick={setDealer} aria-pressed={dealer} aria-label={dealer ? player.name + ' is the dealer' : 'Set ' + player.name + ' as dealer'}>
         <Crown size={17} />{dealer && <span>Dealer</span>}
       </button>
       <div className="entry-points"><strong>{score?.points ?? '—'}</strong><small>PTS</small></div>
     </div>
+    <div className="entry-summary"><span><strong>{total} pts</strong> total · {total >= target ? 'Target reached' : (target - total) + ' pts to target'}</span>
+      {missing && <span className="stat bust">Needs score</span>}
+    </div>
     <ModePicker mode={mode} label={player.name + ' scoring mode'} change={mode => change({ mode })} />
-    {mode === 'quick' ? <div className="quick-row">
-      <label>Round points<input type="text" inputMode="numeric" placeholder="0" value={draft.quick} disabled={draft.bust} onChange={event => change({ quick: event.target.value })} /></label>
+    {mode === 'quick' ? <><div className="quick-row">
+      <label>Round points<input type="text" inputMode="numeric" placeholder="Score" value={draft.quick} disabled={draft.bust}
+        aria-invalid={invalidQuick || missing || undefined} aria-describedby={invalidQuick ? errorId : undefined} onChange={event => change({ quick: event.target.value })} /></label>
       <button className="pill-button flip" type="button" aria-pressed={draft.flip && !draft.bust} disabled={draft.bust} onClick={() => change({ flip: !draft.flip })}><Zap size={16} /> +15 Flip 7</button>
-    </div> : <div className="card-controls">
+    </div>{invalidQuick && <p className="error" id={errorId}>Enter a whole number from 0 to {MAX_QUICK_POINTS} points, including the Flip 7 bonus.</p>}</> : <div className="card-controls">
       <div className="card-label"><span>Number cards</span><span>{draft.numbers.length} / 7</span></div>
       <div className="card-grid" role="group" aria-label="Number cards">
         {NUMBER_CARDS.map(value => <button key={value} type="button" className="pick-card" disabled={draft.bust || (draft.numbers.length >= 7 && !draft.numbers.includes(value))} aria-pressed={draft.numbers.includes(value) && !draft.bust} onClick={() => change({ numbers: toggle(draft.numbers, value) })}>{value}</button>)}
