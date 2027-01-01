@@ -75,7 +75,7 @@ export function PlayerCard({ player, total, leading, draft, missing, finished, c
             onClick={() => pick({ adds: toggle(draft.adds, value) })}>+{value}</button>)}
         </div>
         <p className="formula" aria-live="polite">{draft.bust ? 'Bust = 0' : draft.mode === 'cards' && score
-          ? formula.base + ' × ' + (draft.double ? 2 : 1) + ' + ' + formula.addition + (formula.flip ? ' + 15 (Flip 7)' : '') + ' = ' + formula.points
+          ? <>{formula.base} × {draft.double ? 2 : 1} + {formula.addition}{formula.flip && <> + <span className="flip-bonus">15 (Flip 7)</span></>} = {formula.points}</>
           : 'Tap the cards you flipped.'}</p>
       </div>}
     </>}
