@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculateCards, calculateQuick, editFlipBonus, emptyDraft, gameOutcome, nextDealer, scoreDraft, standings } from './scoring.ts';
-import { finishRound, initialGame, resetGame, undoRound } from './game.ts';
+import { calculateCards, calculateQuick, emptyDraft, gameOutcome, scoreDraft, standings } from './scoring.ts';
+import { finishRound, initialGame, resetGame, restoreGame, undoRound } from './game.ts';
 
 const players = [
-  { id: 'a', name: 'Alex', hue: 0 },
-  { id: 'b', name: 'Bex', hue: 72 },
-  { id: 'c', name: 'Cam', hue: 154, removed: true },
+  { id: 'a', name: 'Alex' },
+  { id: 'b', name: 'Bex' },
+  { id: 'c', name: 'Cam', removed: true },
 ];
 const entry = (points: number) => ({ points, flip: false, bust: false });
 
@@ -36,8 +36,8 @@ test('quick entry adds the bonus and rejects blank, decimal and negative scores'
     assert.equal(calculateQuick(value, false, false), null);
   }
   assert.deepEqual(calculateQuick('0', false, false), entry(0));
-  assert.equal(scoreDraft(emptyDraft, 'cards'), null);
-  assert.deepEqual(scoreDraft({ ...emptyDraft, numbers: [0] }, 'cards'), entry(0));
+  assert.equal(scoreDraft({ ...emptyDraft, mode: 'cards' }), null);
+  assert.deepEqual(scoreDraft({ ...emptyDraft, mode: 'cards', numbers: [0] }), entry(0));
 });
 
 test('Quick Entry caps the final score at 250, including the Flip 7 bonus', () => {
@@ -48,7 +48,7 @@ test('Quick Entry caps the final score at 250, including the Flip 7 bonus', () =
 });
 
 test('the game continues until a single player leads at or above the target', () => {
-  const round = (a: number, b: number) => [{ dealer: 'a', scores: { a: entry(a), b: entry(b), c: entry(300) } }];
+  const round = (a: number, b: number) => [{ scores: { a: entry(a), b: entry(b), c: entry(300) } }];
   const outcome = (rounds: ReturnType<typeof round>) => gameOutcome(standings(players, rounds), 200);
   assert.deepEqual(outcome([]), { status: 'playing' });
   assert.deepEqual(outcome(round(190, 180)), { status: 'playing' });
@@ -65,47 +65,47 @@ test('the game continues until a single player leads at or above the target', ()
 test('a third active player can win a tie-break round', () => {
   const everyone = players.map(player => ({ ...player, removed: false }));
   const rounds = [
-    { dealer: 'a', scores: { a: entry(200), b: entry(200), c: entry(180) } },
-    { dealer: 'b', scores: { a: entry(1), b: entry(0), c: entry(22) } },
+    { scores: { a: entry(200), b: entry(200), c: entry(180) } },
+    { scores: { a: entry(1), b: entry(0), c: entry(22) } },
   ];
   const result = gameOutcome(standings(everyone, rounds), 200);
   if (result.status !== 'won') assert.fail('The tie-break should produce a winner');
   assert.equal(result.winner.id, 'c');
 });
 
-test('history Flip 7 toggles adjust valid scores without producing negative points', () => {
-  assert.equal(editFlipBonus('20', true), '35');
-  assert.equal(editFlipBonus('35', false), '20');
-  assert.equal(editFlipBonus('10', false), '0');
-  assert.equal(editFlipBonus('', true), '');
-  assert.equal(editFlipBonus('-1', true), '-1');
-});
-
-test('undo discards all unfinished scores and preserves per-player entry modes', () => {
+test('undo discards all unfinished scores', () => {
   const game = {
-    ...initialGame, players, dealer: 'b',
-    rounds: [{ dealer: 'a', scores: { a: entry(18), b: entry(0) } }],
+    ...initialGame, players,
+    rounds: [{ scores: { a: entry(18), b: entry(0) } }],
     drafts: { a: { ...emptyDraft, quick: '123' }, b: { ...emptyDraft, mode: 'cards' as const, numbers: [7, 12], bust: true } },
   };
   const undone = undoRound(game);
   assert.deepEqual(undone.rounds, []);
-  assert.equal(undone.dealer, 'a');
-  assert.deepEqual(undone.drafts, { b: { ...emptyDraft, mode: 'cards' } });
+  assert.deepEqual(undone.drafts, {});
   assert.equal(undoRound(initialGame), initialGame);
 });
 
-test('round submission validates missing scores, snapshots entries and rotates the dealer', () => {
-  const game = { ...initialGame, players, dealer: 'a', drafts: { a: { ...emptyDraft, quick: '18' } } };
+test('round submission validates missing scores, snapshots entries and clears drafts', () => {
+  const game = { ...initialGame, players, drafts: { a: { ...emptyDraft, quick: '18' } } };
   assert.deepEqual(finishRound(game), { missing: ['b'] });
   assert.deepEqual(finishRound(initialGame), { missing: [] });
   const result = finishRound({ ...game, drafts: { ...game.drafts, b: { ...emptyDraft, mode: 'cards', numbers: [0] } } });
   if (!('game' in result)) assert.fail('Every active player has submitted a score');
   const next = result.game;
-  assert.deepEqual(next.rounds, [{ dealer: 'a', scores: { a: entry(18), b: entry(0) } }]);
-  assert.equal(next.dealer, 'b');
-  assert.deepEqual(next.drafts, { b: { ...emptyDraft, mode: 'cards' } });
-  assert.equal(nextDealer(players, 'b'), 'a');
-  assert.equal(nextDealer([], null), null);
+  assert.deepEqual(next.rounds, [{ scores: { a: entry(18), b: entry(0) } }]);
+  assert.deepEqual(next.drafts, {});
   assert.deepEqual(resetGame(next, true).players.map(player => player.id), ['a', 'b']);
   assert.deepEqual(resetGame(next, false).rounds, []);
+});
+
+test('restore preserves saved totals and card drafts from the previous scorekeeper', () => {
+  const game = restoreGame(JSON.stringify({
+    players: [{ id: 'a', name: 'Alex', hue: 138 }], dealer: 'a', mode: 'cards',
+    rounds: [{ dealer: 'a', scores: { a: entry(56) } }],
+    drafts: { a: { ...emptyDraft, numbers: [12], double: true } },
+  }));
+  assert.equal(standings(game.players, game.rounds)[0].total, 56);
+  assert.deepEqual(scoreDraft(game.drafts.a), entry(24));
+  assert.equal(restoreGame(null), initialGame);
+  assert.equal(restoreGame('broken'), initialGame);
 });

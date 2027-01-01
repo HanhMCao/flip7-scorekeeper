@@ -33,36 +33,26 @@ export function calculateQuick(value: string, flip: boolean, bust: boolean): Sco
   return { points, flip, bust: false };
 }
 
-export function parsePoints(value: string): number | null {
+function parsePoints(value: string): number | null {
   const points = Number(value);
   return /^\d+$/.test(value.trim()) && Number.isSafeInteger(points) ? points : null;
 }
 
-export function editFlipBonus(value: string, enable: boolean): string {
-  const points = parsePoints(value);
-  if (points === null) return value;
-  return String(Math.max(0, points + (enable ? 15 : -15)));
-}
-
-export function scoreDraft(draft: Draft, mode: Mode): Score | null {
-  if (mode === 'quick') return calculateQuick(draft.quick, draft.flip, draft.bust);
+export function scoreDraft(draft: Draft): Score | null {
+  if (draft.mode !== 'cards') return calculateQuick(draft.quick, draft.flip, draft.bust);
   if (!draft.bust && !draft.numbers.length && !draft.adds.length && !draft.double) return null;
   const { points, flip, bust } = calculateCards(draft.numbers, draft.adds, draft.double, draft.bust);
   return { points, flip, bust };
 }
 
-export type Player = { id: string; name: string; hue: number; removed?: boolean };
-export type Round = { dealer: string | null; scores: Record<string, Score> };
+export type Player = { id: string; name: string; removed?: boolean };
+export type Round = { scores: Record<string, Score> };
 
 export function standings(players: Player[], rounds: Round[]) {
   const totals = players.filter(player => !player.removed).map(player => {
-    const scores = rounds.flatMap(round => round.scores[player.id] ?? []);
     return {
       ...player,
-      total: scores.reduce((sum, score) => sum + score.points, 0),
-      flips: scores.filter(score => score.flip).length,
-      busts: scores.filter(score => score.bust).length,
-      best: Math.max(0, ...scores.map(score => score.points)),
+      total: rounds.reduce((sum, round) => sum + (round.scores[player.id]?.points ?? 0), 0),
     };
   }).sort((a, b) => b.total - a.total);
   return totals.map(player => ({ ...player, rank: totals.findIndex(other => other.total === player.total) + 1 }));
@@ -73,13 +63,4 @@ export function gameOutcome(ranked: ReturnType<typeof standings>, target: number
   if (!leader || leader.total < target) return { status: 'playing' } as const;
   if (ranked[1]?.total === leader.total) return { status: 'tie-break' } as const;
   return { status: 'won', winner: leader } as const;
-}
-
-export function nextDealer(players: Player[], dealer: string | null): string | null {
-  const start = players.findIndex(player => player.id === dealer);
-  for (let offset = 1; offset <= players.length; offset++) {
-    const player = players[(start + offset) % players.length];
-    if (!player.removed) return player.id;
-  }
-  return null;
 }
