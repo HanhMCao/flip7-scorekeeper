@@ -1,6 +1,7 @@
 export const NUMBER_CARDS = Array.from({ length: 13 }, (_, index) => index);
 export const ADD_CARDS = [2, 4, 6, 8, 10] as const;
 export const MAX_QUICK_POINTS = 250;
+export const FLIP_7_CARD_COUNT = 7;
 export type AddCard = (typeof ADD_CARDS)[number];
 export type Mode = 'quick' | 'cards';
 export type Score = { points: number; flip: boolean; bust: boolean };
@@ -15,11 +16,15 @@ export type Draft = {
 };
 export const emptyDraft: Draft = { quick: '', numbers: [], adds: [], double: false, flip: false, bust: false };
 
+export function canToggleNumber(numbers: number[], number: number) {
+  return numbers.includes(number) || new Set(numbers).size < FLIP_7_CARD_COUNT;
+}
+
 export function calculateCards(numbers: number[], adds: AddCard[], double: boolean, bust = false) {
   const unique = new Set(numbers);
   const base = [...unique].reduce((sum, card) => sum + card, 0);
   const addition = adds.reduce((sum, card) => sum + card, 0);
-  const flip = unique.size >= 7 && !bust;
+  const flip = unique.size === FLIP_7_CARD_COUNT && !bust;
   const points = bust ? 0 : base * (double ? 2 : 1) + addition + (flip ? 15 : 0);
   return { base, addition, points, flip, bust };
 }
@@ -41,6 +46,7 @@ function parsePoints(value: string): number | null {
 export function scoreDraft(draft: Draft): Score | null {
   if (draft.mode !== 'cards') return calculateQuick(draft.quick, draft.flip, draft.bust);
   if (!draft.bust && !draft.numbers.length && !draft.adds.length && !draft.double) return null;
+  if (!draft.bust && new Set(draft.numbers).size > FLIP_7_CARD_COUNT) return null;
   const { points, flip, bust } = calculateCards(draft.numbers, draft.adds, draft.double, draft.bust);
   return { points, flip, bust };
 }

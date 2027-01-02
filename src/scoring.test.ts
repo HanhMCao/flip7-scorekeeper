@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculateCards, calculateQuick, emptyDraft, gameOutcome, scoreDraft, standings } from './scoring.ts';
+import { calculateCards, calculateQuick, canToggleNumber, emptyDraft, gameOutcome, scoreDraft, standings } from './scoring.ts';
 import { finishRound, initialGame, resetGame, restoreGame, undoRound } from './game.ts';
 
 const players = [
@@ -20,10 +20,16 @@ test('0 counts toward seven unique number cards, duplicates do not', () => {
   assert.equal(calculateCards([0, 1, 2, 3, 4, 5, 5], [], false).flip, false);
 });
 
-test('eight or more number cards count in full and earn the Flip 7 bonus only once', () => {
-  const score = scoreDraft({ ...emptyDraft, mode: 'cards', numbers: [0, 1, 2, 3, 4, 5, 6, 7], adds: [4], double: true });
-  assert.deepEqual(score, { points: 75, flip: true, bust: false });
-  assert.equal(calculateCards(Array.from({ length: 13 }, (_, i) => i), [], false).points, 93);
+test('the picker blocks an eighth unique number but allows correcting the selection', () => {
+  const seven = [0, 1, 2, 3, 4, 5, 6];
+  assert.equal(canToggleNumber([], 0), true);
+  assert.equal(canToggleNumber(seven.slice(0, 6), 6), true);
+  assert.equal(canToggleNumber(seven, 7), false);
+  assert.equal(canToggleNumber(seven, 0), true);
+  assert.equal(canToggleNumber([...seven.slice(0, 6), 5], 6), true);
+  assert.deepEqual(scoreDraft({ ...emptyDraft, mode: 'cards', numbers: seven, adds: [4], double: true }),
+    { points: 61, flip: true, bust: false });
+  assert.equal(scoreDraft({ ...emptyDraft, mode: 'cards', numbers: [...seven, 7] }), null);
 });
 
 test('a bust scores zero and cannot earn the bonus in either mode', () => {

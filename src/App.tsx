@@ -134,9 +134,10 @@ export function App() {
 
     {sheet === 'rules' && <Dialog title="Quick rules" close={() => setSheet(null)}>
       <ol className="rules">
-        <li>A duplicate number busts your hand for 0. If you have a Second Chance, discard it and the duplicate instead. You can hold only one Second Chance at a time.</li>
+        <li>A duplicate number busts your hand for 0. If you have a Second Chance, discard it and the duplicate instead.</li>
+        <li>You can hold only one Second Chance at a time. Give an extra to another active player without one, or discard it if no one can take it.</li>
         <li>Add your number cards, double only that sum if you have ×2, then add the + modifiers.</li>
-        <li>Seven different numbers (including 0) add 15 points and immediately end the round for everyone. The calculator allows more than seven for house rules.</li>
+        <li>Seven different numbers (including 0) add 15 points and immediately end the round for everyone.</li>
         <li>The sole leader at {TARGET}+ wins. If tied for the lead, everyone plays another round.</li>
       </ol>
     </Dialog>}

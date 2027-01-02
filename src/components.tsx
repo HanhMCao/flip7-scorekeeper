@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Crown, Layers3, X } from 'lucide-react';
-import { ADD_CARDS, MAX_QUICK_POINTS, NUMBER_CARDS, calculateCards, emptyDraft, scoreDraft } from './scoring';
+import { ADD_CARDS, FLIP_7_CARD_COUNT, MAX_QUICK_POINTS, NUMBER_CARDS, calculateCards, canToggleNumber, emptyDraft, scoreDraft } from './scoring';
 import type { Draft, Player } from './scoring';
 
 export function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
@@ -36,6 +36,7 @@ export function PlayerCard({ player, total, leading, draft, missing, finished, c
   const score = scoreDraft(draft);
   const points = draft.bust ? '0' : draft.mode === 'cards' || (draft.flip && score) ? score?.points ?? '' : draft.quick;
   const invalid = !draft.bust && draft.mode !== 'cards' && !!draft.quick.trim() && !score;
+  const tooManyCards = !draft.bust && draft.mode === 'cards' && new Set(draft.numbers).size > FLIP_7_CARD_COUNT;
   const errorId = 'score-error-' + player.id;
   const pickerId = 'cards-' + player.id;
   const formula = calculateCards(draft.numbers, draft.adds, draft.double, draft.bust);
@@ -57,16 +58,17 @@ export function PlayerCard({ player, total, leading, draft, missing, finished, c
     {!finished && <>
       <div className="score-row">
         <input type="text" inputMode="numeric" placeholder="Score" aria-label={player.name + ' round score'} value={points}
-          aria-invalid={invalid || missing || undefined} aria-describedby={invalid ? errorId : undefined} disabled={draft.bust}
+          aria-invalid={invalid || tooManyCards || missing || undefined} aria-describedby={invalid || tooManyCards ? errorId : undefined} disabled={draft.bust}
           onChange={event => change({ ...emptyDraft, quick: event.target.value })} />
         <button type="button" className="secondary bust" aria-pressed={draft.bust} onClick={() => change({ ...draft, bust: !draft.bust })}>Bust</button>
         <button type="button" className="secondary" aria-expanded={showCards} aria-controls={pickerId} onClick={() => setShowCards(!showCards)}><Layers3 size={16} aria-hidden="true" /> Cards</button>
       </div>
       {invalid && <p id={errorId} className="error">Enter a whole number from 0 to {MAX_QUICK_POINTS}.</p>}
+      {tooManyCards && <p id={errorId} className="error">Open Cards and deselect numbers until at most {FLIP_7_CARD_COUNT} remain.</p>}
       {showCards && <div className="picker" id={pickerId}>
         <div className="card-grid" role="group" aria-label="Number cards">
           {NUMBER_CARDS.map(number => <button key={number} type="button" aria-pressed={draft.numbers.includes(number)}
-            disabled={draft.bust}
+            disabled={draft.bust || !canToggleNumber(draft.numbers, number)}
             onClick={() => pick({ numbers: toggle(draft.numbers, number) })}>{number}</button>)}
         </div>
         <div className="card-grid modifiers" role="group" aria-label="Modifiers">
