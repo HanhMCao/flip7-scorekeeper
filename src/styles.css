@@ -121,7 +121,18 @@ main.shell { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
 .player-name h2 { min-width: 0; padding-left: 4px; overflow-wrap: anywhere; font-size: 1rem; font-weight: 750; line-height: 1.14; }
 .remove { flex-shrink: 0; margin-left: -4px; color: var(--muted); }
 .player-name .remove + h2 { padding-left: 0; }
-.crown { fill: var(--gold); color: var(--accent-ink); background: var(--gold); border-radius: 3px; }
+.rank-badge {
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border-radius: 100px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.rank-badge[data-rank="1"] { background: var(--gold); color: var(--accent-ink); }
+.rank-badge:is([data-rank="2"], [data-rank="3"]) { background: var(--aqua); color: var(--accent-ink); }
 .total { gap: 4px; color: var(--teal); font-variant-numeric: tabular-nums; }
 .total strong { font-size: 1.65rem; letter-spacing: -.05em; line-height: 1; }
 .total span { align-self: end; font-size: .76rem; font-weight: 700; color: var(--muted); }

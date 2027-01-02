@@ -54,6 +54,12 @@ export function scoreDraft(draft: Draft): Score | null {
 export type Player = { id: string; name: string; removed?: boolean };
 export type Round = { scores: Record<string, Score> };
 
+export function formatOrdinal(rank: number) {
+  const lastTwo = rank % 100;
+  const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th';
+  return rank + suffix;
+}
+
 export function standings(players: Player[], rounds: Round[]) {
   const totals = players.filter(player => !player.removed).map(player => {
     return {

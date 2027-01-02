@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Crown, Layers3, X } from 'lucide-react';
-import { ADD_CARDS, FLIP_7_CARD_COUNT, MAX_QUICK_POINTS, NUMBER_CARDS, calculateCards, canToggleNumber, emptyDraft, scoreDraft } from './scoring';
+import { Layers3, X } from 'lucide-react';
+import { ADD_CARDS, FLIP_7_CARD_COUNT, MAX_QUICK_POINTS, NUMBER_CARDS, calculateCards, canToggleNumber, emptyDraft, formatOrdinal, scoreDraft } from './scoring';
 import type { Draft, Player } from './scoring';
 
 export function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
@@ -22,10 +22,10 @@ function toggle<T>(values: T[], value: T): T[] {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];
 }
 
-export function PlayerCard({ player, total, leading, draft, missing, finished, change, remove }: {
+export function PlayerCard({ player, total, rank, draft, missing, finished, change, remove }: {
   player: Player;
   total: number;
-  leading: boolean;
+  rank: number;
   draft: Draft;
   missing: boolean;
   finished: boolean;
@@ -50,7 +50,7 @@ export function PlayerCard({ player, total, leading, draft, missing, finished, c
       <div className="player-name">
         {!finished && <button type="button" className="icon remove" aria-label={'Remove ' + player.name} onClick={remove}><X size={17} /></button>}
         <h2>{player.name}</h2>
-        {leading && <Crown className="crown" size={16} role="img" aria-label="Leading" />}
+        <span className="rank-badge" data-rank={rank}>{formatOrdinal(rank)}</span>
       </div>
       <p className="total" aria-label={total + ' total points'}><strong>{total}</strong><span>pts</span></p>
     </div>

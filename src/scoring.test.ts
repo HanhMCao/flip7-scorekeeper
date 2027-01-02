@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculateCards, calculateQuick, canToggleNumber, emptyDraft, gameOutcome, scoreDraft, standings } from './scoring.ts';
+import { calculateCards, calculateQuick, canToggleNumber, emptyDraft, formatOrdinal, gameOutcome, scoreDraft, standings } from './scoring.ts';
 import { finishRound, initialGame, resetGame, restoreGame, undoRound } from './game.ts';
 
 const players = [
@@ -57,6 +57,20 @@ test('Quick Entry caps the final score at 250, including the Flip 7 bonus', () =
   assert.deepEqual(calculateQuick('235', true, false), { points: 250, flip: true, bust: false });
   assert.equal(calculateQuick('251', false, false), null);
   assert.equal(calculateQuick('236', true, false), null);
+});
+
+test('place labels use the correct ordinal suffix, including teen exceptions', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(formatOrdinal),
+    ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th']);
+});
+
+test('standings give tied players the same place and skip the next place', () => {
+  const everyone = players.map(player => ({ ...player, removed: false }));
+  const rounds = [{ scores: { a: entry(10), b: entry(20), c: entry(20) } }];
+  assert.deepEqual(standings(everyone, rounds).map(player => [player.id, formatOrdinal(player.rank)]),
+    [['b', '1st'], ['c', '1st'], ['a', '3rd']]);
+  assert.deepEqual(standings(everyone, []).map(player => player.rank), [1, 1, 1]);
+  assert.deepEqual(standings([], rounds), []);
 });
 
 test('the game continues until a single player leads at or above the target', () => {

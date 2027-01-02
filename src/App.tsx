@@ -112,7 +112,7 @@ export function App() {
     {players.length ? <section className="players" aria-label="Player totals and round scores">
       {players.map(player => {
         const standing = totals.get(player.id)!;
-        return <PlayerCard key={player.id + ':' + round} player={player} total={standing.total} leading={standing.total > 0 && standing.rank === 1}
+        return <PlayerCard key={player.id + ':' + round} player={player} total={standing.total} rank={standing.rank}
           draft={game.drafts[player.id] ?? emptyDraft} missing={missing.has(player.id)} finished={finished}
           change={next => changeDraft(player.id, next)} remove={() => removePlayer(player.id)} />;
       })}
