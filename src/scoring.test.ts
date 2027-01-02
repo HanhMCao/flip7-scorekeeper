@@ -20,6 +20,12 @@ test('0 counts toward seven unique number cards, duplicates do not', () => {
   assert.equal(calculateCards([0, 1, 2, 3, 4, 5, 5], [], false).flip, false);
 });
 
+test('eight or more number cards count in full and earn the Flip 7 bonus only once', () => {
+  const score = scoreDraft({ ...emptyDraft, mode: 'cards', numbers: [0, 1, 2, 3, 4, 5, 6, 7], adds: [4], double: true });
+  assert.deepEqual(score, { points: 75, flip: true, bust: false });
+  assert.equal(calculateCards(Array.from({ length: 13 }, (_, i) => i), [], false).points, 93);
+});
+
 test('a bust scores zero and cannot earn the bonus in either mode', () => {
   const { points, flip, bust } = calculateCards([0, 1, 2, 3, 4, 5, 6], [4], true, true);
   assert.deepEqual({ points, flip, bust }, entryWithBust());
@@ -108,4 +114,20 @@ test('restore preserves saved totals and card drafts from the previous scorekeep
   assert.deepEqual(scoreDraft(game.drafts.a), entry(24));
   assert.equal(restoreGame(null), initialGame);
   assert.equal(restoreGame('broken'), initialGame);
+});
+
+test('reset scores preserves the active roster through reload, while starting fresh clears it', () => {
+  const game = {
+    ...initialGame, players,
+    rounds: [{ scores: { a: entry(18), b: entry(6) } }],
+    drafts: { a: { ...emptyDraft, quick: '7' } },
+  };
+  const reset = resetGame(game, true);
+  assert.deepEqual(reset, { ...initialGame, players: players.slice(0, 2) });
+  const reloaded = restoreGame(JSON.stringify(reset));
+  assert.deepEqual(standings(reloaded.players, reloaded.rounds).map(player => [player.id, player.name, player.total]), [
+    ['a', 'Alex', 0],
+    ['b', 'Bex', 0],
+  ]);
+  assert.deepEqual(resetGame(game, false), initialGame);
 });

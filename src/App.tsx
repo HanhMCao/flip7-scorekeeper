@@ -134,15 +134,18 @@ export function App() {
 
     {sheet === 'rules' && <Dialog title="Quick rules" close={() => setSheet(null)}>
       <ol className="rules">
-        <li>A duplicate number busts your hand for 0 unless a Second Chance saves you.</li>
+        <li>A duplicate number busts your hand for 0. If you have a Second Chance, discard it and the duplicate instead. You can hold only one Second Chance at a time.</li>
         <li>Add your number cards, double only that sum if you have ×2, then add the + modifiers.</li>
-        <li>Seven different numbers (including 0) add 15 points and end the round for everyone.</li>
+        <li>Seven different numbers (including 0) add 15 points and immediately end the round for everyone. The calculator allows more than seven for house rules.</li>
         <li>The sole leader at {TARGET}+ wins. If tied for the lead, everyone plays another round.</li>
       </ol>
     </Dialog>}
-    {sheet === 'new' && <Dialog title="Start a new game?" close={() => setSheet(null)}>
-      <p>This clears the players and all scores.</p>
-      <div className="dialog-actions"><button className="secondary" onClick={() => setSheet(null)}>Cancel</button><button className="primary" onClick={() => restart(false)}>New Game</button></div>
+    {sheet === 'new' && <Dialog title="Start over?" close={() => setSheet(null)}>
+      <p>Both choices reset scores and return to Round 1. Only Start Fresh clears the player list.</p>
+      <div className="dialog-actions new-game-actions">
+        <button className="primary" onClick={() => restart(true)}>Reset Scores (Keep Players)</button>
+        <button className="secondary" onClick={() => restart(false)}>Start Fresh (Clear Players)</button>
+      </div>
     </Dialog>}
     {sheet === 'undo' && <Dialog title="Undo the last round?" close={() => setSheet(null)}>
       <p>This removes round {round - 1} and clears any unfinished scores.</p>

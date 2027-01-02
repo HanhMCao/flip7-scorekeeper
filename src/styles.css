@@ -177,6 +177,7 @@ dialog p, .rules { color: var(--muted); font-size: .92rem; line-height: 1.5; }
 .rules { margin: 0; padding-inline-start: 21px; }
 .rules li + li { margin-top: 5px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 9px; }
+.new-game-actions { display: grid; justify-content: stretch; }
 @media (max-width: 460px) {
   dialog { margin-block: auto max(12px, env(safe-area-inset-bottom)); }
 }

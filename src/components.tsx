@@ -66,7 +66,7 @@ export function PlayerCard({ player, total, leading, draft, missing, finished, c
       {showCards && <div className="picker" id={pickerId}>
         <div className="card-grid" role="group" aria-label="Number cards">
           {NUMBER_CARDS.map(number => <button key={number} type="button" aria-pressed={draft.numbers.includes(number)}
-            disabled={draft.bust || (draft.numbers.length >= 7 && !draft.numbers.includes(number))}
+            disabled={draft.bust}
             onClick={() => pick({ numbers: toggle(draft.numbers, number) })}>{number}</button>)}
         </div>
         <div className="card-grid modifiers" role="group" aria-label="Modifiers">
